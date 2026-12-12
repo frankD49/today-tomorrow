@@ -31,6 +31,7 @@ object WearSync {
             dataMap.putBoolean("closed", state.closed)
             dataMap.putBoolean("hasPlan", state.plan != null)
             dataMap.putString("currentTitle", current?.title ?: "")
+            dataMap.putInt("currentStart", current?.startMinute ?: -1)
             dataMap.putInt("currentEnd", current?.endMinute ?: -1)
             dataMap.putInt("nowMinute", minute)
             dataMap.putString("nextTitle", next?.title ?: "")

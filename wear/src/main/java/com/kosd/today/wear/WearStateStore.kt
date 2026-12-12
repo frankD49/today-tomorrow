@@ -13,6 +13,7 @@ object WearStateStore {
         val closed: Boolean = false,
         val hasPlan: Boolean = false,
         val currentTitle: String = "",
+        val currentStart: Int = -1,
         val currentEnd: Int = -1,
         val nowMinute: Int = -1,
         val nextTitle: String = "",
@@ -48,6 +49,23 @@ object WearStateStore {
             else -> "ToDo Today"
         }
 
+        /** Fraction of the running activity elapsed (0..1) for progress rings; null when idle/stale. */
+        fun progress(): Float? {
+            if (stale || currentTitle.isEmpty() || currentStart < 0 || currentEnd <= currentStart) return null
+            val minute = LocalTime.now().let { it.hour * 60 + it.minute }
+            return ((minute - currentStart).toFloat() / (currentEnd - currentStart)).coerceIn(0f, 1f)
+        }
+
+        /** Eyebrow/status word shown above the headline. */
+        fun statusWord(): String = when {
+            stale -> "OFFLINE"
+            closed -> "CLOSED"
+            currentTitle.isNotEmpty() -> "NOW"
+            nextStart >= 0 -> "NEXT"
+            hasPlan -> "FREE"
+            else -> "PLAN"
+        }
+
         /** "Next · Team meeting at 09:30" — shown alongside the running activity. */
         fun nextLine(): String? {
             if (stale || closed || nextTitle.isEmpty() || nextStart < 0) return null
@@ -66,6 +84,7 @@ object WearStateStore {
             closed = p.getBoolean("closed", false),
             hasPlan = p.getBoolean("hasPlan", false),
             currentTitle = p.getString("currentTitle", "") ?: "",
+            currentStart = p.getInt("currentStart", -1),
             currentEnd = p.getInt("currentEnd", -1),
             nowMinute = p.getInt("nowMinute", -1),
             nextTitle = p.getString("nextTitle", "") ?: "",
@@ -81,6 +100,7 @@ object WearStateStore {
             .putBoolean("closed", map.getBoolean("closed"))
             .putBoolean("hasPlan", map.getBoolean("hasPlan"))
             .putString("currentTitle", map.getString("currentTitle"))
+            .putInt("currentStart", map.getInt("currentStart"))
             .putInt("currentEnd", map.getInt("currentEnd"))
             .putInt("nowMinute", map.getInt("nowMinute"))
             .putString("nextTitle", map.getString("nextTitle"))
